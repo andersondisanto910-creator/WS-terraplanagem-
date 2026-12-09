@@ -25,7 +25,7 @@ article{padding:10px 0;border-bottom:1px solid #444}
 Terraplanagem e Soluções
 </header>
 <main>
-<small>Versão de demonstração</small>
+<small>Dados locais — sem sincronização</small><section><h2>Registros da empresa</h2><input id="arquivo" type="file" accept=".json"><button onclick="importar()">Importar dados privados</button><button onclick="backup()">Exportar registros</button><div id="registros"></div></section>
 <section>
 <h2>Financeiro</h2>
 Receitas<br>
@@ -94,7 +94,10 @@ if(!a||!b||!t||h<0||Number(t)<0)
 return alert('Confira os valores.');
 el('resultado').textContent=el('maquina').value+' — '+h.toFixed(1)+' horas | Faturamento: '+moeda(h*Number(t));
 }
-atualizar();
+function mostrar(){const a=el('registros');a.replaceChildren();const db=JSON.parse(localStorage.getItem('ws-registros')||'{}');for(const [nome,rows] of Object.entries(db)){const h=document.createElement('h3');h.textContent=nome;a.append(h);for(const row of rows){const p=document.createElement('article');p.textContent=Object.entries(row).map(([k,v])=>k+': '+v).join(' | ');a.append(p);}}}
+async function importar(){try{const f=el('arquivo').files[0];if(!f)throw Error('Selecione um arquivo');const db=JSON.parse(await f.text());if(!db||Array.isArray(db)||typeof db!=='object'||!Object.values(db).every(a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&!Array.isArray(x))))throw Error('Formato inválido');if(!confirm('Substituir registros importados?'))return;localStorage.setItem('ws-registros',JSON.stringify(db));mostrar();}catch(e){alert(e.message);}}
+function backup(){const u=URL.createObjectURL(new Blob([localStorage.getItem('ws-registros')||'{}'],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='WS-registros.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+atualizar();mostrar();
 </script>
 </body>
 </html>
