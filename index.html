@@ -17,7 +17,7 @@ button{background:#ff851b;color:#111;font-weight:bold}
 strong{color:#ff851b;font-size:24px}
 small{color:#ccc}
 article{padding:10px 0;border-bottom:1px solid #444}
-</style>
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}nav button{width:auto;flex:1;background:#343d46;color:white}nav button[aria-pressed=true]{background:#ff851b;color:#111}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.metric{background:#15191e;padding:14px;border-radius:10px}.metric strong{display:block;margin-top:8px}article span{display:block;margin:5px 0;color:#ddd}details{margin:10px 0}summary{cursor:pointer;color:#ffb16a} [hidden]{display:none!important}</style>
 </head>
 <body>
 <header>
@@ -25,9 +25,9 @@ article{padding:10px 0;border-bottom:1px solid #444}
 Terraplanagem e Soluções
 </header>
 <main>
-<small>Dados locais — sem sincronização</small><section><h2>Registros da empresa</h2><input id="arquivo" type="file" accept=".json"><button onclick="importar()">Importar dados privados</button><button onclick="backup()">Exportar registros</button><div id="registros"></div></section>
+<small>Dados locais — sem sincronização</small><section><h2>WS | Painel gerencial</h2><div id="painel" class="cards"></div><nav id="menus"></nav><div id="registros"></div><details><summary>Importação e backup</summary><input id="arquivo" type="file" accept=".json"><button onclick="importar()">Importar dados privados</button><button onclick="backup()">Exportar registros</button></details></section>
 <section>
-<h2>Financeiro</h2>
+<h2>Lançamentos manuais</h2><small>Separados dos registros importados para evitar duplicidade.</small>
 Receitas<br>
 <strong id="receitas"></strong>
 <p>Despesas<br>
@@ -94,7 +94,7 @@ if(!a||!b||!t||h<0||Number(t)<0)
 return alert('Confira os valores.');
 el('resultado').textContent=el('maquina').value+' — '+h.toFixed(1)+' horas | Faturamento: '+moeda(h*Number(t));
 }
-function mostrar(){const a=el('registros');a.replaceChildren();const db=JSON.parse(localStorage.getItem('ws-registros')||'{}');for(const [nome,rows] of Object.entries(db)){const h=document.createElement('h3');h.textContent=nome;a.append(h);for(const row of rows){const p=document.createElement('article');p.textContent=Object.entries(row).map(([k,v])=>k+': '+v).join(' | ');a.append(p);}}}
+let aba='';function mostrar(){const a=el('registros'),nav=el('menus'),painel=el('painel');a.replaceChildren();nav.replaceChildren();painel.replaceChildren();const db=JSON.parse(localStorage.getItem('ws-registros')||'{}');const fmt=(k,v)=>typeof v==='number'&&/valor|faturamento|custo|sobra|saldo|posto|semana|receita|despesa/i.test(k)?moeda(v):typeof v==='number'?v.toLocaleString('pt-BR'):String(v??'Pendente');const keys=Object.keys(db);const pk=keys.find(k=>/painel/i.test(k));if(pk){for(const [k,v] of Object.entries(db[pk][0]||{})){if(typeof v!=='number')continue;const m=document.createElement('div');m.className='metric';m.textContent=k;const s=document.createElement('strong');s.textContent=fmt(k,v);m.append(s);painel.append(m);}}if(!keys.includes(aba))aba=keys[0]||'';for(const nome of keys){const b=document.createElement('button');b.textContent=nome;b.setAttribute('aria-pressed',String(aba===nome));b.onclick=()=>{aba=nome;mostrar()};nav.append(b);}for(const row of db[aba]||[]){const p=document.createElement('article');for(const [k,v] of Object.entries(row)){const s=document.createElement('span');s.textContent=k+': '+fmt(k,v);p.append(s);}a.append(p);}}
 async function importar(){try{const f=el('arquivo').files[0];if(!f)throw Error('Selecione um arquivo');const db=JSON.parse(await f.text());if(!db||Array.isArray(db)||typeof db!=='object'||!Object.values(db).every(a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&!Array.isArray(x))))throw Error('Formato inválido');if(!confirm('Substituir registros importados?'))return;localStorage.setItem('ws-registros',JSON.stringify(db));mostrar();}catch(e){alert(e.message);}}
 function backup(){const u=URL.createObjectURL(new Blob([localStorage.getItem('ws-registros')||'{}'],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='WS-registros.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 atualizar();mostrar();
